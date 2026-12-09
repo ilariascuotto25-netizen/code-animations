@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kanji quiz animation</title>
-<!-- A 20-second loop of a quiz, in the app's own design tokens:
-     N5 grid → quiz setup → pick 3 kanji → Meaning, 3 questions → one wrong answer (with Why?) → second try → results. -->
+<!-- A 20-second loop of a quiz, in the app's own design tokens (Dec 2026 design):
+     N5 grid → quiz setup → pick 3 kanji → Meaning, 3 questions → right answers pop with sparks, one wrong answer (feedback and Why? in the footer) → second try → results. -->
 <style>
 :root { --bg:#f9f7fd; --card:#fff; --ink:#1d1b18; --muted:#6b665e; --line:#eae6f7; --brand:#310a3e; --brand-soft:#eae6f7;
         --pick:#310a3e; --pick-ink:#fff; --light-gray:#f7f7f7; --learn-on:#9bd8a8; --learn-ink:#1d5631; --read-tint:#f5f3fc;
@@ -18,7 +18,7 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
        font-family:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif; color:var(--ink); line-height:1.5; }
 .stage { width:390px; height:800px; transform-origin:center; }
 .phone { position:relative; width:390px; height:800px; border-radius:48px; background:var(--bg); overflow:hidden;
-         box-shadow:0 0 0 10px #1d1b18, 0 30px 80px rgba(26,20,77,.25); }
+         box-shadow:0 0 0 10px #1d1b18, 0 30px 80px rgba(26,20,77,.25); contain:paint; }
 
 /* views slide in from the right */
 .view { position:absolute; inset:0; padding:22px 16px 18px; display:flex; flex-direction:column; opacity:0;
@@ -175,11 +175,33 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
 .q-banner, .r-learn { background:var(--info-grad); box-shadow:inset 0 0 0 1px var(--info-line), 0 4px 12px -4px rgba(91,43,181,.08); }
 .why { background:var(--ai-box); box-shadow:inset 0 0 0 1px #e6d4fb, 0 6px 16px -8px rgba(122,38,214,.35); }
 .ai-tag { background:var(--ai-pill); box-shadow:0 3px 8px -2px rgba(122,38,214,.55), inset 0 1px 0 rgba(255,255,255,.3); }
+/* Dec 2026: sticky footers (Start quiz with its summary; feedback, Why? and Next), right-answer pop + sparks, results ring on the left */
+.s-foot, .feedback { position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; flex-direction:column; gap:10px; padding:12px 16px 24px;
+  background:var(--card); border-radius:20px 20px 0 0; box-shadow:inset 0 1px 0 var(--line), 0 -10px 30px rgba(26,20,77,.12); }
+.s-foot { align-items:center; gap:8px; }
+.feedback { margin:0; transform:translateY(105%); opacity:1; transition:transform .38s cubic-bezier(.2,1.1,.35,1); }
+.feedback.on { transform:none; }
+.feedback.ok .fb-title { animation:fb-rise .35s ease-out; }
+@keyframes fb-rise { from { transform:translateY(6px); opacity:0; } to { transform:none; opacity:1; } }
+.answer { position:relative; }
+.answer.correct.pop { animation:a-pop .42s cubic-bezier(.3,1.6,.5,1); }
+.answer.correct.pop svg.ok { animation:a-check .45s cubic-bezier(.3,1.8,.5,1); }
+@keyframes a-pop { 40% { transform:scale(1.035); } }
+@keyframes a-check { 0% { transform:scale(0) rotate(-30deg); } 100% { transform:scale(1) rotate(0); } }
+.spark { position:absolute; right:25px; top:50%; width:6px; height:6px; margin:-3px -3px 0 0; border-radius:50%; pointer-events:none; animation:spark .55s ease-out forwards; }
+@keyframes spark { 0% { transform:translate(0,0) scale(1); opacity:1; } 100% { transform:translate(var(--dx),var(--dy)) scale(.3); opacity:0; } }
+#v-setup .q-card { gap:16px; } #v-setup { padding-bottom:120px; }
+.r-score { flex-direction:row; align-items:center; gap:16px; text-align:left; }
+.r-ring { flex:none; width:72px !important; height:72px !important; }
+.r-ring .pct { font-size:23px; font-weight:700; fill:#1d5631; }
+.r-num { font-size:24px !important; line-height:31px; color:var(--ink) !important; }
+.tag-learned { flex:none; padding:3px 8px; border-radius:999px; font-size:12px; line-height:16px; letter-spacing:.08em; font-weight:500;
+               background:#e8f6ec; color:#1d5631; box-shadow:inset 0 0 0 1px var(--learn-on); }
 /* score ring */
 .r-ring { width:110px; height:110px; }
 .r-ring .rt { stroke:var(--line); }
 .r-ring .arc { stroke-dashoffset:314.16; transition:stroke-dashoffset .9s .15s ease-out; filter:drop-shadow(0 3px 5px rgba(95,186,122,.4)); }
-.on .r-ring .arc { stroke-dashoffset:104.7; }
+.on .r-ring .arc { stroke-dashoffset:0; }
 .r-ring .rc { stroke-dasharray:44; stroke-dashoffset:44; transition:stroke-dashoffset .35s .9s ease-out; }
 .on .r-ring .rc { stroke-dashoffset:0; }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
@@ -216,8 +238,9 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
       <div class="type"><span class="radio"></span><span class="to-icon"><svg viewBox="0 0 24 24"><path d="M3.5 7a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2zM13.5 14a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2zM10.5 8.5h2a2.5 2.5 0 0 1 2.5 2.5v1" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span><span><b>Matching</b><span>Match words with readings, then meanings</span></span></div></div>
     <div><p class="label">Length</p>
       <div class="chips"><span class="chip" id="len-sel" style="display:none">Selected kanji · 3</span><span class="chip on" id="len-10">10</span><span class="chip">20</span></div></div>
+    <div><p class="label">Sounds</p><div class="chips"><span class="chip on">On</span><span class="chip">Off</span></div></div>
   </div>
-  <div class="foot"><p class="summary" id="summary">10 questions</p><span class="q-btn" id="start">Start quiz</span></div>
+  <div class="s-foot"><p class="summary" id="summary">10 questions</p><span class="q-btn" id="start">Start quiz</span></div>
 </section>
 
 <!-- 3. choose kanji -->
@@ -237,7 +260,7 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
   <div class="q-card q-prompt-card"><p class="q-prompt">What does this kanji mean?</p><div class="q-kanji" id="q-kanji" lang="ja">日</div></div>
   <div class="answers" id="answers"></div>
   <div class="feedback" id="fb"><div><p class="fb-title" id="fb-title"></p><p class="fb-body" id="fb-body"></p></div>
-    <div class="why"><div class="why-h"><b>WHY?</b><span class="ai-tag">✦ AI</span></div>
+    <div class="why"><div class="why-h"><b>WHY?</b></div>
       <p>You picked “mountain”: that's 山. 出 means exit, leave. Remember: a mountain 山 rising out of an open box 凵: go out.</p></div>
     <span class="q-btn" id="next">Next</span></div>
 </section>
@@ -246,9 +269,9 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
 <section class="view" id="v-res">
   <div class="head"><h1>Quiz results</h1><span class="btn-round"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#310A3E" stroke-width="2"/></svg></span></div>
   <div class="q-card r-card">
-    <div class="r-score"><svg class="r-ring" viewBox="0 0 110 110"><defs><linearGradient id="r-mint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8e8c2"/><stop offset="1" stop-color="#5fba7a"/></linearGradient></defs><circle class="rt" cx="55" cy="55" r="50" fill="none" stroke-width="10"/><circle class="arc" cx="55" cy="55" r="50" fill="none" stroke="url(#r-mint)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 55 55)" stroke-dasharray="314.16"/><path class="rc" d="M42 56l9 9 18-20" fill="none" stroke="#5fba7a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="r-num">2 / 3</span><span class="r-cap">right on the first try</span><span class="r-second">1 right on the second try</span></div>
+    <div class="r-score"><svg class="r-ring" viewBox="0 0 110 110"><defs><linearGradient id="r-mint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8e8c2"/><stop offset="1" stop-color="#5fba7a"/></linearGradient></defs><circle class="rt" cx="55" cy="55" r="50" fill="none" stroke-width="10"/><circle class="arc" cx="55" cy="55" r="50" fill="none" stroke="url(#r-mint)" stroke-width="10" stroke-linecap="round" transform="rotate(-90 55 55)" stroke-dasharray="314.16"/><text class="pct" x="55" y="56" text-anchor="middle" dominant-baseline="central">100%</text></svg><span class="r-num">3 of 3</span></div>
     <div><p class="label">Missed the first time</p>
-      <div class="row"><span class="rk" lang="ja">出</span><span class="rm">exit, leave</span><span class="note static">Right on 2nd try</span></div></div>
+      <div class="row"><span class="rk" lang="ja">出</span><span class="rm">exit, leave</span><span class="tag-learned">Right on 2nd try</span></div></div>
     <div class="r-learn"><h2>Mark as learned?</h2><p>You got 2 kanji right on the first try that aren’t marked as learned yet.</p>
       <div class="glyphs" lang="ja"><span>中</span><span>生</span></div>
       <div class="r-btns"><span class="q-btn secondary">Not now</span><span class="q-btn">Mark all 2</span></div></div>
@@ -294,6 +317,10 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
     { const review = round === "review", pos = review ? 1 : i + 1, n = review ? 1 : 3; $("q-fill").style.width = Math.round(pos / n * 100) + "%"; }  // fills after each answer
     document.querySelectorAll(".answer").forEach((a, j) => a.classList.add(j === right ? "correct" : j === tapped ? "wrong" : "dim"));
     $("fb").className = "feedback on " + (ok ? "ok" : "no");
+    if (ok) { const a = $("a" + right); a.classList.add("pop");
+      ["#5fba7a", "#9bd8a8", "#8f72dc", "#f3c26b", "#5fba7a", "#9bd8a8", "#8f72dc", "#f3c26b"].forEach((c, n) => {
+        const sp = document.createElement("span"), ang = n / 8 * Math.PI * 2, r = 18 + Math.random() * 8; sp.className = "spark"; sp.style.background = c;
+        sp.style.setProperty("--dx", Math.cos(ang) * r + "px"); sp.style.setProperty("--dy", Math.sin(ang) * r + "px"); a.appendChild(sp); }); }
     $("fb-title").textContent = ok ? "Correct!" : "Not this one";
     $("fb-body").textContent = ok ? `${k} means ${opts[right]}.` : round === "main" ? "You'll see it again at the end of the quiz." : "";
   };

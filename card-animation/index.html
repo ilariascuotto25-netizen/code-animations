@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kanji card animation</title>
-<!-- A 19-second loop of the kanji card, in the app's own design tokens:
-     stroke order → memory story → vocabulary → word sheet → phrase sheet (grammar tints) → Learned pill in the bottom bar. -->
+<!-- A 22-second loop of the kanji card, in the app's own design tokens (Dec 2026 design):
+     tap the tile → stroke order → memory story → N5 vocabulary → word slide-up → Phrases → a phrase (grammar tints) → Learned pill. -->
 <style>
 :root { --bg:#f9f7fd; --card:#fff; --ink:#1d1b18; --muted:#6b665e; --line:#eae6f7; --brand:#310a3e; --brand-soft:#eae6f7;
         --tag:#eee9f0; --tag-ink:#6b665e; --light-gray:#f7f7f7; --learn-on:#9bd8a8; --learn-ink:#1d5631; --read-tint:#f5f3fc;
@@ -18,7 +18,7 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
        font-family:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif; color:var(--ink); line-height:1.5; }
 .stage { width:390px; height:800px; transform-origin:center; }
 .phone { position:relative; width:390px; height:800px; border-radius:48px; background:var(--bg); overflow:hidden;
-         box-shadow:0 0 0 10px #1d1b18, 0 30px 80px rgba(26,20,77,.25); }
+         box-shadow:0 0 0 10px #1d1b18, 0 30px 80px rgba(26,20,77,.25); contain:paint; }  /* contain: hidden slide-ups never peek below the phone */
 .screen { position:absolute; inset:0; padding:22px 16px 96px; display:flex; flex-direction:column; gap:12px; }
 
 /* top: where this card sits in the deck (same as the app: no fill, no percentage) */
@@ -58,7 +58,8 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
 .rad { display:flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; font-size:11px; color:var(--muted); }
 .rad b { font-size:17px; font-weight:400; color:var(--ink); }
 .vocab { padding:10px 12px 12px; display:flex; flex-direction:column; gap:8px; }
-.word { padding-left:10px; border-left:2px solid var(--brand-soft); }
+.word { padding:4px 8px 4px 10px; border-left:2px solid var(--brand-soft); border-radius:0 10px 10px 0; transition:background .2s; }
+.word.tap { background:var(--read-tint); }
 .word-ja { font-size:20px; font-weight:700; } .word-r { font-size:13px; color:var(--muted); margin-left:6px; } .word-en { font-size:13px; color:var(--muted); }
 .ph-box { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
 .ph-h { display:flex; align-items:center; justify-content:space-between; height:32px; padding:0 12px; background:var(--read-tint);
@@ -106,7 +107,7 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
 .vocab-wrap.open > .vocab { padding-top:10px; padding-bottom:12px; }
 .open-chev .chev { transform:none; }
 .word-ja { border-radius:6px; padding:0 2px; margin:0 -2px; transition:background .2s; }
-.word-ja.tap { background:var(--brand-soft); }
+
 
 
 /* sheets */
@@ -132,6 +133,17 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
 .play.sound::before { animation:ring 1s ease-out; } .play.sound::after { animation:ring 1s .3s ease-out; }
 @keyframes ring { from { transform:scale(1); opacity:.9; } to { transform:scale(1.9); opacity:0; } }
 .hint { margin:14px 0 0; font-size:12px; color:var(--muted); }
+.acts { display:flex; align-items:center; justify-content:center; gap:12px; }
+.acts .play { margin:0; width:44px; height:44px; }
+.ph-btn { display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 20px 0 16px; border-radius:999px; background:var(--card);
+          box-shadow:inset 0 0 0 1px var(--line), var(--soft-shadow); color:var(--brand); font-size:15px; font-weight:700; transition:transform .15s, background .2s; }
+.ph-btn.tap { transform:scale(.95); background:var(--brand-soft); }
+#sheet-list { text-align:left; }
+.l-head { display:flex; flex-direction:column; align-items:center; gap:2px; margin:10px 0 14px; text-align:center; }
+.l-head b { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--brand); }
+.l-head span { font-size:15px; color:var(--muted); }
+.l-item { padding:8px 10px; margin:0 -10px 4px; border-radius:12px; transition:background .2s; }
+.l-item.tap { background:var(--read-tint); }
 
 
 /* finger */
@@ -153,11 +165,10 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
   border-radius:0 0 20px 20px; background:var(--stack-1); border:1px solid var(--stack-line); border-top:0; box-shadow:0 6px 14px rgba(26,20,77,.07); }
 .card::after { z-index:-2; bottom:-22px; left:26px; right:26px; background:var(--stack-2); }
 .screen { isolation:isolate; }
-.kanji { position:relative; flex:none; width:104px; height:104px; display:flex; align-items:center; justify-content:center; font-size:74px; border-radius:16px;
-  box-shadow:inset 0 0 0 2px var(--hover-line);
-  background:repeating-linear-gradient(to bottom, var(--guide) 0 4px, transparent 4px 9px) center / 1.2px 100% no-repeat,
-             repeating-linear-gradient(to right, var(--guide) 0 4px, transparent 4px 9px) center / 100% 1.2px no-repeat, var(--card); }
-.kplay { position:absolute; right:4px; bottom:4px; width:26px; height:26px; border-radius:50%; background:var(--card); color:var(--brand);
+.kanji { position:relative; flex:none; width:104px; height:104px; display:flex; align-items:center; justify-content:center; font-size:72px; border-radius:10px;
+  box-shadow:inset 0 0 0 1.5px var(--line); background:var(--card); transition:box-shadow .2s; }
+.kanji.tap { box-shadow:inset 0 0 0 1.5px var(--hover-line); }
+.kplay { position:absolute; right:4px; bottom:4px; width:18px; height:18px; border-radius:50%; background:var(--card); color:var(--brand);
   display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1px var(--line), var(--soft-shadow); transition:transform .15s; }
 .kplay.tap { transform:scale(.85); background:var(--brand-soft); }
 .story { background:var(--ai-box); box-shadow:inset 0 0 0 1px #e6d4fb, 0 6px 16px -8px rgba(122,38,214,.35); }
@@ -208,7 +219,7 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
   </div>
   <article class="card">
     <div class="head">
-      <div class="kanji" lang="ja">学<span class="kplay" id="kplay"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.8v6.4l5-3.2z" fill="currentColor"/></svg></span></div>
+      <div class="kanji" id="tile" lang="ja">学<span class="kplay" id="kplay"><svg width="8" height="8" viewBox="0 0 10 10"><path d="M3 1.8v6.4l5-3.2z" fill="currentColor"/></svg></span></div>
       <div class="info">
         <span class="lv">N5</span>
         <div class="meaning">study, learning, science</div>
@@ -218,20 +229,19 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
         </div>
       </div>
     </div>
-    <section class="story" id="story"><div class="ai-head"><b class="ai-label">Memory story</b><span class="ai-tag"><svg viewBox="0 0 10 10"><path d="M5 0c.4 2.6 1.4 3.6 5 5-3.6 1.4-4.6 2.4-5 5-.4-2.6-1.4-3.6-5-5 3.6-1.4 4.6-2.4 5-5z" fill="currentColor"/></svg>AI</span></div>
+    <section class="story" id="story"><div class="ai-head"><b class="ai-label">Memory story</b></div>
       <p class="story-text" id="story-text"></p>
       <div class="story-actions"><span class="story-prompt" id="story-prompt">Does this help you remember?</span>
         <span class="round-btn" id="story-keep"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3.5 7.2l2.4 2.4 4.6-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <span class="round-btn" id="story-next"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M13 8a5 5 0 1 1-1.6-3.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12.2 1.8v3h-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></section>
     <div class="sec"><div class="sec-h"><span>Radicals</span><span>3</span></div>
       <div class="rads"><span class="rad"><b>冖</b>crown</span><span class="rad"><b>子</b>child</span><span class="rad"><b>⺍</b>little</span></div></div>
-    <div class="sec"><div class="sec-h" id="vocab-h"><span class="sl"><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 3.8L5 6.3l2.5-2.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Vocabulary · N5</span><span>4</span></div>
+    <div class="sec"><div class="sec-h" id="vocab-h"><span class="sl"><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 3.8L5 6.3l2.5-2.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Vocabulary</span><span>4</span></div>
       <div class="vocab-wrap" id="vocab"><div class="vocab">
-        <div class="word"><span class="word-ja" id="v-gakusei" lang="ja">学生</span><span class="word-r">がくせい</span><div class="word-en">student</div></div>
-        <div class="ph-box" id="phrases"><div class="ph-h"><span class="sl"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 3.8L5 6.3l2.5-2.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>PHRASES</span><span class="count">2</span></div>
-          <div class="ph" id="ph1"><div class="ph-ja" lang="ja">学生<span class="vb">です</span>。</div><div class="ph-en">I am a student.</div></div>
-          <div class="ph" id="ph2"><div class="ph-ja" lang="ja">学生<span class="vb">な</span><span class="pt">の</span>？</div><div class="ph-en">Are you a student?</div></div>
-        </div>
+        <div class="word" id="v-gakusei"><span class="word-ja" lang="ja">学生</span><span class="word-r">がくせい</span><div class="word-en">student</div></div>
+        <div class="word"><span class="word-ja" lang="ja">学校</span><span class="word-r">がっこう</span><div class="word-en">school</div></div>
+        <div class="word"><span class="word-ja" lang="ja">大学</span><span class="word-r">だいがく</span><div class="word-en">university; college</div></div>
+        <div class="word"><span class="word-ja" lang="ja">留学生</span><span class="word-r">りゅうがくせい</span><div class="word-en">overseas student</div></div>
       </div></div>
     </div>
   </article>
@@ -240,19 +250,30 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
     <span class="learn" id="learn"><svg viewBox="0 0 18 18"><circle class="ring" cx="9" cy="9" r="8.2"/><circle class="bg" cx="9" cy="9" r="9" fill="#9bd8a8"/><path class="tick" d="M5.4 9.3l2.3 2.3 4.9-5.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="learn-label">Mark as learned</span></span>
     <span class="nbtn"><svg width="14" height="14" viewBox="0 0 10 10"><path d="M3.5 1.5L7 5 3.5 8.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></nav>
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="sheet-ph"><span class="handle"></span>
-  <span class="s-btn s-close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#310A3E" stroke-width="2"/></svg></span>
-  <p class="s-word" id="ph-word" lang="ja"><span class="wbtn" id="w-gakusei"><ruby>学<rt>がく</rt></ruby><ruby>生<rt>せい</rt></ruby></span><span class="vb">な</span><span class="pt">の</span>？</p>
-  <p class="s-mean">Are you a student?</p>
-  <div class="play" id="play1"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="#310A3E" stroke-width="1.6"/><path d="M8.2 6.6v6.8l5.2-3.4z" fill="#310A3E"/></svg></div>
-  <p class="hint">Tap an underlined word to see it on its own.</p>
-</div>
 <div class="sheet" id="sheet-w"><span class="handle"></span>
-  <span class="s-btn s-back" id="w-back"><svg width="14" height="14" viewBox="0 0 10 10"><path d="M6.5 1.5L3 5l3.5 3.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <span class="s-btn s-back" id="w-back" hidden><svg width="14" height="14" viewBox="0 0 10 10"><path d="M6.5 1.5L3 5l3.5 3.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
   <span class="s-btn s-close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#310A3E" stroke-width="2"/></svg></span>
   <p class="s-word big" lang="ja"><ruby>学生<rt>がくせい</rt></ruby></p>
   <p class="s-mean">student</p>
-  <div class="play" id="play2"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="#310A3E" stroke-width="1.6"/><path d="M8.2 6.6v6.8l5.2-3.4z" fill="#310A3E"/></svg></div>
+  <div class="acts"><span class="ph-btn" id="ph-btn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7.5L7 20.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" fill="#eae6f7" stroke="#310A3E" stroke-width="1.75" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" stroke="#310A3E" stroke-width="1.75" stroke-linecap="round"/></svg>Phrases</span>
+  <div class="play" id="play2"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="#310A3E" stroke-width="1.6"/><path d="M8.2 6.6v6.8l5.2-3.4z" fill="#310A3E"/></svg></div></div>
+</div>
+<div class="scrim" id="scrim2"></div>
+<div class="sheet" id="sheet-list"><span class="handle"></span>
+  <span class="s-btn s-back"><svg width="14" height="14" viewBox="0 0 10 10"><path d="M6.5 1.5L3 5l3.5 3.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <span class="s-btn s-close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#310A3E" stroke-width="2"/></svg></span>
+  <p class="l-head"><b>Phrases</b><span lang="ja">学生</span></p>
+  <div class="l-item" id="li1"><div class="ph-ja" lang="ja">学生？</div><div class="ph-en">Are you a student?</div></div>
+  <div class="l-item" id="li2"><div class="ph-ja" lang="ja">学生<span class="vb">です</span>。</div><div class="ph-en">I am a student.</div></div>
+  <div class="l-item" id="li3"><div class="ph-ja" lang="ja">学生<span class="pt">な</span><span class="pt">の</span>？</div><div class="ph-en">Are you a student?</div></div>
+</div>
+<div class="sheet" id="sheet-ph"><span class="handle"></span>
+  <span class="s-btn s-back"><svg width="14" height="14" viewBox="0 0 10 10"><path d="M6.5 1.5L3 5l3.5 3.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <span class="s-btn s-close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#310A3E" stroke-width="2"/></svg></span>
+  <p class="s-word" id="ph-word" lang="ja"><span class="wbtn" id="w-gakusei"><ruby>学<rt>がく</rt></ruby><ruby>生<rt>せい</rt></ruby></span><span class="pt">な</span><span class="pt">の</span>？</p>
+  <p class="s-mean">Are you a student?</p>
+  <div class="play" id="play1"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="none" stroke="#310A3E" stroke-width="1.6"/><path d="M8.2 6.6v6.8l5.2-3.4z" fill="#310A3E"/></svg></div>
+  <p class="hint">Tap an underlined word to see it on its own.</p>
 </div>
 <div class="sheet" id="sheet-st"><span class="handle"></span>
   <span class="s-btn s-close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" stroke="#310A3E" stroke-width="2"/></svg></span>
@@ -303,47 +324,49 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
                                  setTimeout(() => { t.innerHTML = STORIES[i]; t.classList.remove("swap"); }, 180); $("story-prompt").textContent = prompt; };
   const tap = (id, cls = "tap") => { press(); $(id).classList.add(cls); };
   const reset = () => {
-    ["scrim", "sheet-ph", "sheet-w", "sheet-st", "finger", "learn"].forEach(id => on(id, false)); sreset(); $("kplay").classList.remove("tap"); $("learn-label").textContent = "Mark as learned";
+    ["scrim", "scrim2", "sheet-ph", "sheet-w", "sheet-list", "sheet-st", "finger", "learn"].forEach(id => on(id, false)); sreset(); $("tile").classList.remove("tap"); $("learn-label").textContent = "Mark as learned";
     $("story").classList.remove("kept"); $("story-text").innerHTML = STORIES[0]; $("story-prompt").textContent = "Does this help you remember?";
-    ["ph2", "w-gakusei", "v-gakusei", "vocab-h"].forEach(id => $(id).classList.remove("tap"));
+    ["li3", "ph-btn", "v-gakusei", "vocab-h"].forEach(id => $(id).classList.remove("tap"));
     $("vocab").classList.remove("open"); $("vocab-h").classList.remove("open-chev"); $("ph-word").classList.remove("colours");
     finger.style.left = "300px"; finger.style.top = "700px";
   };
-  // [ms, step]: one 19-second loop
+  // [ms, step]: one 22-second loop
   const T = [
     [200,  () => on("fade", false)],
-    [600,  () => { on("finger"); move("kplay"); }],
-    [1100, () => { tap("kplay"); }],                                    // ▶ stroke order
-    [1300, () => { $("kplay").classList.remove("tap"); on("scrim"); on("sheet-st"); }],
+    [600,  () => { on("finger"); move("tile"); }],
+    [1100, () => { tap("tile"); }],                                     // the whole tile opens stroke order
+    [1300, () => { $("tile").classList.remove("tap"); on("scrim"); on("sheet-st"); }],
     [1700, () => sdraw()],
     [4350, () => { on("sheet-st", false); on("scrim", false); }],
-    [4600,  () => move("story-next")],
-    [5100,  () => { tap("story-next"); story(1, "Story 2 of 3 · keep this one?"); }],   // AI memory story: another one
+    [4600, () => move("story-next")],
+    [5100, () => { tap("story-next"); story(1, "Story 2 of 3 · keep this one?"); }],   // memory story: another one
     [5350, () => $("story-next").classList.remove("tap")],
     [5850, () => move("story-keep")],
     [6300, () => { tap("story-keep"); $("story").classList.add("kept"); $("story-prompt").textContent = "You kept this story"; }],
     [6550, () => $("story-keep").classList.remove("tap")],
-    [7000,  () => { on("finger"); move("vocab-h"); }],
-    [7550,  () => { tap("vocab-h"); $("vocab").classList.add("open"); $("vocab-h").classList.add("open-chev"); }],
+    [7000, () => move("vocab-h")],
+    [7550, () => { tap("vocab-h"); $("vocab").classList.add("open"); $("vocab-h").classList.add("open-chev"); }],
     [7850, () => $("vocab-h").classList.remove("tap")],
     [8650, () => move("v-gakusei")],
-    [9150, () => { tap("v-gakusei"); $("w-back").hidden = true; }],  // a word
+    [9150, () => tap("v-gakusei")],                                    // the whole word row
     [9400, () => { on("scrim"); on("sheet-w"); }],
-    [9850, () => sound("play2")],
-    [10900, () => { on("sheet-w", false); on("scrim", false); $("v-gakusei").classList.remove("tap"); }],
-    [11300, () => move("ph2")],
-    [11800, () => tap("ph2")],                                         // a phrase
-    [12050, () => { on("scrim"); on("sheet-ph"); }],
-    [12550, () => $("ph-word").classList.add("colours")],             // particles and verbs pop
-    [13500, () => sound("play1")],
-    [14850, () => { on("sheet-ph", false); on("scrim", false); }],
-    [15200, () => { $("ph2").classList.remove("tap"); move("learn"); }],
-    [15800, () => { press(); on("learn"); $("learn-label").textContent = "Learned"; }],   // the pill itself confirms it
-    [16300, () => on("finger", false)],
-    [18500, () => on("fade")],
+    [9900, () => sound("play2")],
+    [10900, () => move("ph-btn")],
+    [11400, () => tap("ph-btn")],                                      // Phrases
+    [11600, () => { on("scrim2"); on("sheet-list"); }],
+    [12500, () => move("li3")],
+    [13000, () => tap("li3")],                                         // a phrase
+    [13250, () => on("sheet-ph")],
+    [13750, () => $("ph-word").classList.add("colours")],             // particles and verbs pop
+    [14700, () => sound("play1")],
+    [16000, () => { ["sheet-ph", "sheet-list", "sheet-w", "scrim2", "scrim"].forEach(id => on(id, false)); }],
+    [16400, () => { $("li3").classList.remove("tap"); $("ph-btn").classList.remove("tap"); $("v-gakusei").classList.remove("tap"); move("learn"); }],
+    [17000, () => { press(); on("learn"); $("learn-label").textContent = "Learned"; }],   // the pill itself confirms it
+    [17500, () => on("finger", false)],
+    [21500, () => on("fade")],
   ];
   let timers = [];
-  const run = () => { timers.forEach(clearTimeout); reset(); timers = T.map(([t, f]) => setTimeout(f, t)); timers.push(setTimeout(run, 19000)); };
+  const run = () => { timers.forEach(clearTimeout); reset(); timers = T.map(([t, f]) => setTimeout(f, t)); timers.push(setTimeout(run, 22000)); };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { on("fade", false); $("vocab").classList.add("open"); $("vocab-h").classList.add("open-chev"); on("learn"); $("learn-label").textContent = "Learned"; }
   else run();
 })();
