@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kanji card animation</title>
-<!-- A 22-second loop of the kanji card, in the app's own design tokens (Dec 2026 design):
+<!-- A 22-second loop of the kanji card, in the app's own design tokens (Dec 10 2026 design):
      tap the tile → stroke order → memory story → N5 vocabulary → word slide-up → Phrases → a phrase (grammar tints) → Learned pill. -->
 <style>
 :root { --bg:#f9f7fd; --card:#fff; --ink:#1d1b18; --muted:#6b665e; --line:#eae6f7; --brand:#310a3e; --brand-soft:#eae6f7;
@@ -207,6 +207,34 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
 .dots i { width:7px; height:7px; border-radius:50%; background:var(--line); }
 .dots i.done { background:var(--brand); } .dots i.now { width:10px; height:10px; background:var(--brand); }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+/* Radicals and Vocabulary (Dec 10 design): closed, a tinted row with a peek and a round chevron; open, a plain label over white word cards */
+.sec { border:0; border-radius:0; overflow:visible; }
+.sec-h { align-items:center; gap:10px; padding:11px 10px 11px 13px; border-radius:14px; background:var(--read-tint);
+         transition:background .3s, padding .3s; }
+.sec-h.tap { background:var(--brand-soft); }
+.sec-t { flex:1; min-width:0; display:flex; flex-direction:column; gap:9px; transition:gap .3s; }
+.sec-h .sl { gap:7px; }
+.pill { padding:0 7px; border-radius:999px; background:#efe8fb; color:var(--hover-strong); font-size:10px; letter-spacing:0; line-height:15px; }
+.peek { max-height:30px; overflow:hidden; white-space:pre; text-overflow:ellipsis; font-size:13px; font-weight:500; letter-spacing:.02em;
+        text-transform:none; color:var(--brand); transition:max-height .3s, opacity .2s; }
+.rad-peek { font-size:17px; line-height:1.3; }
+.peek i { margin-left:6px; font-style:normal; font-weight:400; font-size:11px; color:var(--hover-strong); }
+.sbtn { flex:none; display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:#fff;
+        box-shadow:inset 0 0 0 1px var(--line), 0 1px 2px rgba(49,10,62,.06), 0 2px 8px rgba(49,10,62,.06); color:var(--hover-strong); transition:background .3s, box-shadow .3s; }
+.sbtn svg { transition:transform .3s; }
+.sec-h.open-chev { padding:2px 2px 0; background:none; }
+.open-chev .sec-t { gap:0; }
+.open-chev .peek { max-height:0; opacity:0; }
+.open-chev .sbtn { background:none; box-shadow:none; }
+.open-chev .sbtn svg { transform:rotate(180deg); }
+.vocab { gap:7px; margin:0 -4px; padding-left:4px; padding-right:4px; }
+.vocab-wrap.open > .vocab { padding-top:10px; padding-bottom:6px; }
+.word { display:flex; flex-direction:column; align-items:flex-start; gap:1px; padding:9px 13px; border-left:0; border-radius:14px; background:#fff;
+        box-shadow:inset 0 0 0 1px var(--line), 0 1px 2px rgba(49,10,62,.06), 0 2px 8px rgba(49,10,62,.06); transition:background .2s, box-shadow .2s; }
+.word.tap { background:var(--read-tint); box-shadow:inset 0 0 0 1px var(--hover-line); }
+.word .wr { font-size:10px; font-weight:500; letter-spacing:.04em; line-height:1.4; color:var(--hover-strong); }
+.word .word-ja { margin:0; padding:0; font-size:18px; line-height:1.3; color:var(--brand); }
+.word .word-en { font-size:12px; }
 </style>
 </head>
 <body>
@@ -234,14 +262,13 @@ body { display:flex; align-items:center; justify-content:center; overflow:hidden
       <div class="story-actions"><span class="story-prompt" id="story-prompt">Does this help you remember?</span>
         <span class="round-btn" id="story-keep"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3.5 7.2l2.4 2.4 4.6-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <span class="round-btn" id="story-next"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M13 8a5 5 0 1 1-1.6-3.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12.2 1.8v3h-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></section>
-    <div class="sec"><div class="sec-h"><span>Radicals</span><span>3</span></div>
-      <div class="rads"><span class="rad"><b>冖</b>crown</span><span class="rad"><b>子</b>child</span><span class="rad"><b>⺍</b>little</span></div></div>
-    <div class="sec"><div class="sec-h" id="vocab-h"><span class="sl"><svg class="chev" width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 3.8L5 6.3l2.5-2.5" fill="none" stroke="#310A3E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Vocabulary</span><span>4</span></div>
+    <div class="sec"><div class="sec-h"><div class="sec-t"><span class="sl"><span>Radicals</span><span class="pill">3</span></span><span class="peek rad-peek" lang="ja">冖  子  ⺍</span></div><span class="sbtn"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+    <div class="sec"><div class="sec-h" id="vocab-h"><div class="sec-t"><span class="sl"><span>Vocabulary</span><span class="pill">4</span></span><span class="peek" lang="ja">学生 · 学校 · 大学<i>+1 more</i></span></div><span class="sbtn"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
       <div class="vocab-wrap" id="vocab"><div class="vocab">
-        <div class="word" id="v-gakusei"><span class="word-ja" lang="ja">学生</span><span class="word-r">がくせい</span><div class="word-en">student</div></div>
-        <div class="word"><span class="word-ja" lang="ja">学校</span><span class="word-r">がっこう</span><div class="word-en">school</div></div>
-        <div class="word"><span class="word-ja" lang="ja">大学</span><span class="word-r">だいがく</span><div class="word-en">university; college</div></div>
-        <div class="word"><span class="word-ja" lang="ja">留学生</span><span class="word-r">りゅうがくせい</span><div class="word-en">overseas student</div></div>
+        <div class="word" id="v-gakusei"><span class="wr" lang="ja">がくせい</span><span class="word-ja" lang="ja">学生</span><div class="word-en">student</div></div>
+        <div class="word"><span class="wr" lang="ja">がっこう</span><span class="word-ja" lang="ja">学校</span><div class="word-en">school</div></div>
+        <div class="word"><span class="wr" lang="ja">だいがく</span><span class="word-ja" lang="ja">大学</span><div class="word-en">university; college</div></div>
+        <div class="word"><span class="wr" lang="ja">りゅうがくせい</span><span class="word-ja" lang="ja">留学生</span><div class="word-en">overseas student</div></div>
       </div></div>
     </div>
   </article>
